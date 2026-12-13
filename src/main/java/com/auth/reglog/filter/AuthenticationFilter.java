@@ -145,7 +145,9 @@ public class AuthenticationFilter extends OncePerRequestFilter {
             return true;
         }
         return "GET".equalsIgnoreCase(request.getMethod()) &&
-               (path.equals("/api/products") ||
+               (path.equals("/api/health") ||
+                path.equals("/health") ||
+                path.equals("/api/products") ||
                 path.startsWith("/api/products/") ||
                 path.equals("/api/categories") ||
                 path.equals("/api/chat/status") ||
