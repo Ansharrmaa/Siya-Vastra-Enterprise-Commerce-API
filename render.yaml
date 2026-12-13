@@ -3,7 +3,7 @@ services:
     name: siya-vastra-backend
     runtime: docker
     plan: free
-    healthCheckPath: /api/products
+    healthCheckPath: /api/health
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
