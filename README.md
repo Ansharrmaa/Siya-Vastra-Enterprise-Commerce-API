@@ -2,19 +2,21 @@
 
 > **Production-grade Spring Boot 3.4 / Java 21 REST API** powering **Siya Vastra** — a full-stack luxury ethnic couture e-commerce platform with **Dual Gemini RAG AI Assistants**, **Multi-Tier Main/Sub-Admin RBAC**, **Razorpay UPI Payments**, **Cohort & Abandoned-Cart Analytics**, and **Immutable Security Audit Logging**.
 
-[![Live Storefront](https://img.shields.io/badge/Storefront-Vercel-black?style=flat-square&logo=vercel)](https://siya-vastra.vercel.app)
+[![Live Storefront](https://img.shields.io/badge/Storefront-siyavastra.in-8b1d2c?style=flat-square)](https://www.siyavastra.in)
 [![Live API](https://img.shields.io/badge/Backend%20API-Render-46E3B7?style=flat-square&logo=render)](https://siya-vastra-backend.onrender.com)
 [![Java](https://img.shields.io/badge/Java-21-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4.1-brightgreen?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
-[![Tests](https://img.shields.io/badge/Maven%20Tests-68%20Passing-success?style=flat-square)](#verification--testing)
+[![Swagger](https://img.shields.io/badge/OpenAPI-Swagger%20UI-85EA2D?style=flat-square&logo=swagger)](https://siya-vastra-backend.onrender.com/swagger-ui.html)
 
 ---
 
 ## Live Production Links
 
-- **Customer Storefront (Vercel):** https://siya-vastra.vercel.app
-- **Admin Console:** https://siya-vastra.vercel.app/admin
+- **Customer Storefront (Custom Domain):** https://www.siyavastra.in (Vercel: https://siya-vastra.vercel.app)
+- **Admin Console:** https://www.siyavastra.in/admin
 - **Backend API (Render):** https://siya-vastra-backend.onrender.com
+- **Health Check:** https://siya-vastra-backend.onrender.com/api/health
+- **Swagger / OpenAPI Docs:** https://siya-vastra-backend.onrender.com/swagger-ui.html
 - **Frontend Repository:** [Ansharrmaa/Siya-Vastra-AI-Commerce-PWA](https://github.com/Ansharrmaa/Siya-Vastra-AI-Commerce-PWA)
 
 ---
@@ -52,7 +54,13 @@ flowchart LR
 ### 4. Bulk Catalog, Deduplication & Cohort Analytics
 - **Bulk Operations & CSV Sync:** Batch price/stock updates (`PUT /admin/products/bulk`), RFC-4180 CSV export (`GET /admin/products/export-csv`), and CSV bulk import (`POST /admin/products/import-csv`).
 - **Cohort & Abandonment Analytics (`GET /admin/reports/cohorts`):** Computes active abandoned cart value, checkout drop-offs, repeat-buyer rate, top customer LTV, and top products in customer bags.
-- **Automatic Startup Deduplication:** `DataInitializer` seeds 40+ Women's, Men's & Unisex items and runs a global `seenUrls` deduplication pass on boot.
+- **Automatic Startup Deduplication & Heritage Atlas Seeding:** `DataInitializer` and `StateCoutureCatalogSeeds` seed flagship creations plus 18-state Heritage Atlas couture and run a global `seenUrls` deduplication pass on boot.
+- **Lightweight Health Probes & OpenAPI:** Dedicated `/api/health` and `/health` endpoints for Render health checks, plus interactive API documentation via `springdoc-openapi` (`/swagger-ui.html`).
+
+### 5. Security & Hardening
+- **SQL Injection Protection:** Zero raw or string-concatenated SQL across all repositories; all queries use Spring Data JPA derived methods and parameterized `@Query` (`:namedParams`) compiled into JDBC `PreparedStatement` bound parameters. `ProductController` enforces `@Validated` + `@Size(max = 120)` bounds on string query filters, and `GlobalExceptionHandler` handles `ConstraintViolationException` with safe `400 Bad Request` responses (no stack traces or SQL details leaked).
+- **Revocable JWT Sessions & Google OAuth:** Stateless `jjwt` (`0.12.6`) tokens with `AuthSessionRepository` (`jti` + `revokedAt`) for instant logout/reset revocation, BCrypt password hashing, and Google ID token verification (`/api/auth/google`, `/api/auth/google-client-id`).
+- **Rate Limiting, OTP & CORS:** `Bucket4j` (`8.10.1`) + `Caffeine` (`3.1.8`) rate limiting on sensitive auth/chat endpoints, 5-minute OTP recovery expiry with attempt limits, and strict `FRONTEND_ORIGIN` CORS allowlist in `SecurityConfig` and `AuthenticationFilter`.
 
 ---
 
@@ -60,18 +68,20 @@ flowchart LR
 
 | Layer | Technology |
 | :--- | :--- |
-| **Framework** | Spring Boot 3.4.1, Java 21, Spring Security, Spring Data JPA |
-| **Database** | TiDB Cloud (MySQL-compatible distributed SQL) & H2 (Tests) |
-| **Auth & Security** | JWT (`HttpOnly` cookie + Bearer), Google OAuth ID Token verification, BCrypt, CSRF & Rate Limiting |
-| **AI & RAG** | Google Gemini (`gemini-3.5-flash-lite`) + live catalog & BI snapshot injection |
-| **Payments & Mail** | Razorpay SDK (UPI QR / VPA), Google Apps Script HTTPS Mailer |
+| **Framework** | Spring Boot 3.4.1, Java 21, Spring Security, Spring Data JPA, Flyway |
+| **Database** | MySQL (Production via HikariCP) & H2 (Tests) |
+| **Auth & Security** | JWT (`jjwt 0.12.6`, `HttpOnly` cookie + Bearer), Google OAuth 2.0, BCrypt, Bucket4j + Caffeine Rate Limiting, `@Validated` Input Bounds |
+| **API Docs** | `springdoc-openapi-starter-webmvc-ui` (`2.7.0`) |
+| **AI & RAG** | Hugging Face / Gemini RAG + live catalog & BI snapshot injection |
+| **Payments & Mail** | Razorpay SDK (UPI QR / VPA), Transactional Mail (Brevo / Resend / Webhook) |
 
 ---
 
 ## Verification & Testing
 
 ```powershell
-mvn clean package -B
+mvn clean test
 ```
 
-- **Latest Verified Result:** `Tests run: 68, Failures: 0, Errors: 0, Skipped: 0` (`BUILD SUCCESS`), covering `AdminFeaturesTest`, `AuthServiceTest`, `AuthControllerTest`, `JwtTokenProviderTest`, `EmailServiceTest`, `RagChatServiceTest`, and `RegLogApplicationTests`.
+- **SQL Injection Security Suite (`SqlInjectionProtectionTest`):** Verified `4/4` tests passing (`BUILD SUCCESS`) against `/api/v1/auth/login`, `/api/auth/login`, `/api/products`, and `/api/v1/auth/forgot-password` using tautology, `UNION SELECT`, comment, and stacked `DROP TABLE` payloads plus oversized query bounds.
+- **Core Test Suites:** `AdminFeaturesTest`, `EcommerceIntegrationTest`, `AuthServiceTest`, `AuthControllerTest`, `JwtTokenProviderTest`, `EmailServiceTest`, `RagChatServiceTest`, `RegLogApplicationTests`, and `SqlInjectionProtectionTest`.
