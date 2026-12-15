@@ -12,9 +12,11 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,6 +33,7 @@ import java.util.Map;
  * REST controller for products.
  * Public catalog reads & back-in-stock subscriptions; attaches user context when signed in.
  */
+@Validated
 @RestController
 @RequestMapping("/api/products")
 @Tag(name = "Products", description = "Product catalog operations")
@@ -51,11 +54,11 @@ public class ProductController {
     )
     public ResponseEntity<ProductCatalogResponse> getAllProducts(
             @Parameter(description = "Filter by category name (optional)")
-            @RequestParam(value = "category", required = false) String category,
+            @RequestParam(value = "category", required = false) @Size(max = 120) String category,
             @Parameter(description = "Filter by category ID (optional)")
             @RequestParam(value = "categoryId", required = false) Long categoryId,
             @Parameter(description = "Search query across product name, description, and category")
-            @RequestParam(value = "q", required = false) String q,
+            @RequestParam(value = "q", required = false) @Size(max = 120) String q,
             @Parameter(description = "Minimum price filter")
             @RequestParam(value = "minPrice", required = false) BigDecimal minPrice,
             @Parameter(description = "Maximum price filter")
@@ -63,13 +66,13 @@ public class ProductController {
             @Parameter(description = "Only include in-stock products")
             @RequestParam(value = "inStockOnly", required = false) Boolean inStockOnly,
             @Parameter(description = "Sort order: price_asc, price_desc, newest")
-            @RequestParam(value = "sort", required = false) String sort,
+            @RequestParam(value = "sort", required = false) @Size(max = 120) String sort,
             @Parameter(description = "Audience filter: WOMEN, MEN, UNISEX")
-            @RequestParam(value = "audience", required = false) String audience,
+            @RequestParam(value = "audience", required = false) @Size(max = 120) String audience,
             @Parameter(description = "Occasion filter: Bridal, Festive & Diwali, Wedding Guest, Puja & Temple")
-            @RequestParam(value = "occasion", required = false) String occasion,
+            @RequestParam(value = "occasion", required = false) @Size(max = 120) String occasion,
             @Parameter(description = "Filter by Indian origin state (optional)")
-            @RequestParam(value = "state", required = false) String state,
+            @RequestParam(value = "state", required = false) @Size(max = 120) String state,
             @Parameter(description = "Include 18-state Heritage Atlas archive products")
             @RequestParam(value = "includeStateArchive", required = false) Boolean includeStateArchive,
             HttpServletRequest request

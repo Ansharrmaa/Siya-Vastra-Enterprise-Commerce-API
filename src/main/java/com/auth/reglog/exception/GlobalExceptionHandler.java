@@ -2,6 +2,7 @@ package com.auth.reglog.exception;
 
 import com.auth.reglog.dto.response.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -53,6 +54,31 @@ public class GlobalExceptionHandler {
         ex.getBindingResult().getGlobalErrors().forEach(ge ->
             fieldErrors.putIfAbsent(ge.getObjectName(), ge.getDefaultMessage())
         );
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+            ErrorResponse.builder()
+                .timestamp(Instant.now())
+                .status(HttpStatus.BAD_REQUEST.value())
+                .error("Bad Request")
+                .message("Validation failed")
+                .path(request.getRequestURI())
+                .fieldErrors(fieldErrors)
+                .build()
+        );
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ErrorResponse> handleConstraintViolation(
+            ConstraintViolationException ex,
+            HttpServletRequest request
+    ) {
+        Map<String, String> fieldErrors = ex.getConstraintViolations().stream()
+                .collect(Collectors.toMap(
+                    v -> v.getPropertyPath().toString(),
+                    v -> v.getMessage() != null ? v.getMessage() : "Invalid value",
+                    (existing, replacement) -> existing,
+                    java.util.LinkedHashMap::new
+                ));
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
             ErrorResponse.builder()
